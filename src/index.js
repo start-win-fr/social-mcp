@@ -33,7 +33,7 @@ function createServer() {
   const client = new SocialApiClient();
   const server = new McpServer({
     name: "social-start-win",
-    version: "1.0.0",
+    version: "1.0.1",
   });
 
   server.registerTool(
@@ -284,10 +284,43 @@ function guessMimeType(filePath) {
   return map[ext] ?? "application/octet-stream";
 }
 
+// Arrêt propre quand le client MCP s'en va. Sous Windows, le client (Claude
+// Code, Claude Desktop) ne tue pas toujours le process lancé via npx : sans
+// ces gardes, chaque session laisse un serveur orphelin en mémoire.
+function setupShutdown(server) {
+  let closing = false;
+  const shutdown = () => {
+    if (closing) return;
+    closing = true;
+    server.close().catch(() => {}).finally(() => process.exit(0));
+    // Filet de sécurité si close() bloque.
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+
+  // Le client a fermé le tuyau stdio : la session est terminée.
+  process.stdin.on("end", shutdown);
+  process.stdin.on("close", shutdown);
+
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+    process.on(signal, shutdown);
+  }
+
+  // Le process parent (npx ou le client) a disparu sans fermer stdin.
+  const parentPid = process.ppid;
+  setInterval(() => {
+    try {
+      process.kill(parentPid, 0);
+    } catch (error) {
+      if (error.code === "ESRCH") shutdown();
+    }
+  }, 30_000).unref();
+}
+
 async function main() {
   const server = createServer();
   const transport = new StdioServerTransport();
   await server.connect(transport);
+  setupShutdown(server);
 }
 
 main().catch((error) => {

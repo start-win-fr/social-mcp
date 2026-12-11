@@ -1,6 +1,6 @@
 {
   "name": "@start-win/social-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Serveur MCP pour publier et programmer des posts via Social by Start-Win",
   "type": "module",
   "repository": {
