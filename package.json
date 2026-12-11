@@ -5,7 +5,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/RobinCouet/social-mcp.git"
+    "url": "git+https://github.com/start-win-fr/social-mcp.git"
   },
   "bin": {
     "social-mcp": "./src/index.js"
